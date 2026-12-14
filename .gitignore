@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Local user data / secrets — never commit
+foliodesk-data.json
+foliodesk-data.json.*
+*.db
+.env
+.env.*
+*backup*.json
