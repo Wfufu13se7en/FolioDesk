@@ -54,6 +54,12 @@
 >
 > 再双击打开即可。数据保存在 `~/Library/Application Support/FolioDesk/`，替换新版不丢数据。
 
+### 下载使用（Windows，x64）
+
+到 [Releases](../../releases) 下载 `FolioDesk-*-win-x64.zip`，解压后运行文件夹里的 `FolioDesk.exe`。
+
+> 应用未签名，首次打开若出现 SmartScreen 提示，点「更多信息」→「仍要运行」即可。数据保存在 `%APPDATA%/FolioDesk/`，替换新版不丢数据。
+
 ### 从源码运行
 
 ```bash
