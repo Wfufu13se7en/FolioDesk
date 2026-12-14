@@ -54,6 +54,12 @@ Grab the latest `FolioDesk-*-mac-arm64.zip` from [Releases](../../releases), unz
 >
 > then open it again. Data lives in `~/Library/Application Support/FolioDesk/`, so replacing the app never loses your data.
 
+### Download (Windows, x64)
+
+Grab `FolioDesk-*-win-x64.zip` from [Releases](../../releases), unzip it, and run `FolioDesk.exe` inside the folder.
+
+> The app is unsigned. If SmartScreen appears on first launch, click "More info" → "Run anyway". Data lives in `%APPDATA%/FolioDesk/`, so replacing the app keeps your data.
+
 ### Run from source
 
 ```bash
