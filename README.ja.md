@@ -54,6 +54,12 @@
 >
 > データは `~/Library/Application Support/FolioDesk/` に保存されるため、アプリを置き換えても消えません。
 
+### ダウンロード（Windows、x64）
+
+[Releases](../../releases) から `FolioDesk-*-win-x64.zip` をダウンロードし、解凍してフォルダ内の `FolioDesk.exe` を実行してください。
+
+> アプリは未署名です。初回起動時に SmartScreen が表示されたら「詳細情報」→「実行」をクリックしてください。データは `%APPDATA%/FolioDesk/` に保存され、新版に置き換えても消えません。
+
 ### ソースから実行
 
 ```bash
