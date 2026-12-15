@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#quick-start)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
-[![Version](https://img.shields.io/badge/version-1.3.1-brightgreen.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.3.2-brightgreen.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#contributing)
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
