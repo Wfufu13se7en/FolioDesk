@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.1';
+const RENDERER_VERSION = '1.3.2';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -99,6 +99,7 @@ function normalizeState(s) {
   if (!Array.isArray(out.briefing.items)) out.briefing.items = [];
   ['hiddenModules', 'deletedModules', 'navOrder'].forEach(k => { if (!Array.isArray(out.settings[k])) out.settings[k] = []; });
   out.courses.forEach(migrateCourseNote);
+  out.schedules.forEach(x => { x.done = !!x.done; if (!x.done) delete x.completedAt; });
   // 考试是提醒类，不进待办：清掉旧版考试导入自动生成的「考试：X」待办（考试本身保留在日历提醒里）。
   // 用户自己建的带时间待办原样保留，不擅自改类型。
   const snap = out.lastImportSnapshot;
@@ -373,11 +374,11 @@ function todosOnDate(ds) {
 }
 function schedulesOnDate(ds) {
   return (state.schedules || []).filter(x => x.date === ds)
-    .sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
+    .sort((a, b) => (!!a.done - !!b.done) || String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
 }
 function upcomingSchedules(limit) {
   const t = todayStr();
-  return (state.schedules || []).filter(x => x.date && x.date >= t)
+  return (state.schedules || []).filter(x => !x.done && x.date && x.date >= t)
     .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
     .slice(0, limit || 5);
 }
@@ -388,7 +389,7 @@ function overdueTodos() {
 }
 function overdueSchedules() {
   const t = todayStr();
-  return (state.schedules || []).filter(x => x.date && x.date < t)
+  return (state.schedules || []).filter(x => !x.done && x.date && x.date < t)
     .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 }
 function overdueDays(ds) { const d = daysUntil(ds); return d != null && d < 0 ? -d : 0; }
@@ -559,14 +560,16 @@ function todoRowHtml(t) {
     '<button class="icon-btn sm" data-action="todo-delete" data-id="' + t.id + '" title="删除">' + icon('trash') + '</button></div>';
 }
 function scheduleRowHtml(x, showDate) {
-  // 日程只是提醒：没有勾选框，永远不进待办列表
-  return '<div class="list-item schedule-row">' + icon('bell') +
+  // 日程是提醒类：可打钩标记完成，但永远不进待办列表；完成后不再算逾期
+  return '<div class="list-item schedule-row' + (x.done ? ' done' : '') + '">' +
+    '<button class="todo-check' + (x.done ? ' on' : '') + '" data-action="schedule-toggle" data-id="' + x.id + '" aria-label="' + (x.done ? '取消完成' : '标记完成') + '" title="' + (x.done ? '已完成，点击取消' : '标记已完成') + '">' + (x.done ? icon('check') : '') + '</button>' +
+    icon('bell') +
     (x.time ? '<span class="chip blue tabular">' + esc(x.time) + '</span>' : '<span class="chip">全天</span>') +
-    '<span class="grow"><b>' + esc(x.title) + '</b>' +
+    '<span class="grow"><b class="schedule-title">' + esc(x.title) + '</b>' +
     '<br><span class="muted small">' + (showDate ? esc(fmtDateCN(x.date)) + ' · ' : '') + '日程提醒' +
     (x.remind && x.remind !== 'none' ? ' · ' + esc(REMIND_LABELS[x.remind] || x.remind) : '') +
     (x.note ? ' · ' + esc(x.note) : '') + '</span></span>' +
-    (overdueDays(x.date) ? '<span class="chip red">已逾期 ' + overdueDays(x.date) + ' 天</span>' : '') +
+    (x.done ? '<span class="chip">已完成</span>' : (overdueDays(x.date) ? '<span class="chip red">已逾期 ' + overdueDays(x.date) + ' 天</span>' : '')) +
     '<button class="icon-btn sm" data-action="schedule-edit" data-id="' + x.id + '" title="编辑日程">' + icon('edit') + '</button>' +
     '<button class="icon-btn sm" data-action="schedule-delete" data-id="' + x.id + '" title="删除日程">' + icon('trash') + '</button></div>';
 }
@@ -643,7 +646,7 @@ function dashboardHtml() {
     '<section class="card"><div class="card-head"><h3>' + icon('bell') + '今日日程与提醒</h3><span class="spacer"></span>' +
     '<button class="btn sm" data-action="schedule-new">' + icon('plus') + '添加日程</button>' +
     '<button class="btn sm ghost" data-action="nav" data-view="calendar">日历</button></div>' +
-    (overdueSch.length ? '<h4 class="muted small" style="margin:6px 0 4px;color:var(--danger)">已逾期日程（处理或删除后消失）</h4>' +
+    (overdueSch.length ? '<h4 class="muted small" style="margin:6px 0 4px;color:var(--danger)">已逾期日程（打钩完成或删除后消失）</h4>' +
       overdueSch.map(x => scheduleRowHtml(x, true)).join('') : '') +
     (todaySchedules.length ? (overdueSch.length ? '<h4 class="muted small" style="margin:14px 0 4px">今日日程</h4>' : '') + todaySchedules.map(x => scheduleRowHtml(x, false)).join('')
       : (overdueSch.length ? '' : '<p class="muted small">今天没有日程。日程只是提醒，不会进待办。</p>')) +
@@ -728,7 +731,7 @@ function weekTableHtml() {
       return '<td' + (ds === today ? ' class="today-col"' : '') + '>' +
         cs.map(c => '<div class="week-cell-course clickable" data-action="course-detail" data-id="' + c.id + '" title="点击查看课程详情"><b>' + esc(c.name) + '</b><br><span class="course-loc">' + esc(c.classroom || '地点待补充') + '</span></div>').join('') +
         (p === periods[0] ? exams.map(e => '<div class="cal-tag exam">考试 ' + esc(e.courseName) + (e.startTime ? ' ' + esc(e.startTime) : '') + '</div>').join('') +
-          schedulesOnDate(ds).map(x => '<div class="cal-tag schedule">' + esc(x.time ? x.time + ' ' : '') + esc(x.title) + '</div>').join('') : '') +
+          schedulesOnDate(ds).map(x => '<div class="cal-tag schedule' + (x.done ? ' done' : '') + ' clickable" data-action="schedule-toggle" data-id="' + x.id + '" title="' + (x.done ? '已完成，点击取消' : '点击标记完成') + '">' + (x.done ? '✓ ' : '') + esc(x.time ? x.time + ' ' : '') + esc(x.title) + '</div>').join('') : '') +
         '</td>';
     }).join('') + '</tr>').join('');
   return '<section class="card"><div class="card-head"><h3>' + icon('layers') + '整周课表</h3>' +
@@ -918,7 +921,7 @@ function calendarHtml() {
       const cs = coursesOnDate(ds), ts = todosOnDate(ds), es = examsOnDate(ds), xs = schedulesOnDate(ds), fm = focusMinutesOn(ds);
       const tags = [
         ...es.map(e => '<span class="cal-tag exam">考试 ' + esc(e.courseName) + (e.startTime ? ' ' + esc(e.startTime) : '') + '</span>'),
-        ...xs.slice(0, 2).map(x => '<span class="cal-tag schedule">' + esc(x.time ? x.time + ' ' : '') + esc(x.title) + '</span>'),
+        ...xs.slice(0, 2).map(x => '<span class="cal-tag schedule' + (x.done ? ' done' : '') + '">' + (x.done ? '✓ ' : '') + esc(x.time ? x.time + ' ' : '') + esc(x.title) + '</span>'),
         ...cs.slice(0, 2).map(c => '<span class="cal-tag course">' + esc(periodStartTime(c.periods)) + ' ' + esc(c.name) + '</span>'),
         ...(cs.length > 2 ? ['<span class="cal-tag course">+' + (cs.length - 2) + ' 节课</span>'] : []),
         ...ts.slice(0, 2).map(t => '<span class="cal-tag todo' + (t.done ? ' done' : '') + '">' + esc(t.title) + '</span>'),
@@ -2613,7 +2616,7 @@ async function handleAction(action, el) {
     case 'cal-add-schedule': {
       const title = fieldVal('cal-schedule-title');
       if (!title) { toast('先填日程标题', true); break; }
-      state.schedules.push({ id: uid(), title, date: ui.selectedDate, time: fieldVal('cal-schedule-time'),
+      state.schedules.push({ id: uid(), done: false, title, date: ui.selectedDate, time: fieldVal('cal-schedule-time'),
         remind: fieldVal('cal-schedule-remind') || 'ontime', note: '' });
       ui.calAddOpen = ''; saveState(); render(); toast('已加入日程（只是提醒，不进待办）'); break;
     }
@@ -2625,9 +2628,14 @@ async function handleAction(action, el) {
       const data = { title, date: fieldVal('schedule-date') || todayStr(), time: fieldVal('schedule-time'),
         remind: fieldVal('schedule-remind') || 'ontime', note: fieldVal('schedule-note') };
       if (ui._scheduleId) Object.assign(state.schedules.find(x => x.id === ui._scheduleId) || {}, data);
-      else state.schedules.push({ id: uid(), ...data });
+      else state.schedules.push({ id: uid(), done: false, ...data });
       ui.selectedDate = data.date;
       closeModal(); saveState(); render(); toast('日程已保存（只是提醒，不进待办）'); break;
+    }
+    case 'schedule-toggle': {
+      const x = state.schedules.find(v => v.id === id);
+      if (x) { x.done = !x.done; if (x.done) x.completedAt = new Date().toISOString(); else delete x.completedAt; saveState(); render(); }
+      break;
     }
     case 'schedule-delete':
       state.schedules = state.schedules.filter(x => x.id !== id); saveState(); render(); break;
@@ -2952,7 +2960,7 @@ async function handleAction(action, el) {
       const date = fieldVal('ai-add-date') || todayStr();
       const time = fieldVal('ai-add-time');
       if (type === 'schedule') {
-        state.schedules.push({ id: uid(), title, date, time, remind: 'ontime', note: '' });
+        state.schedules.push({ id: uid(), done: false, title, date, time, remind: 'ontime', note: '' });
       } else {
         state.todos.push({ id: uid(), title, date, time, priority: fieldVal('ai-add-priority') || 'mid', done: false });
       }
