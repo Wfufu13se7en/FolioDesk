@@ -196,6 +196,10 @@ html[data-theme="dark"] .hero::before{background:linear-gradient(100deg,transpar
 .cal-tag.schedule{background:#E9E4F8;color:#5B4B9E;font-weight:600}
 html[data-theme="dark"] .cal-tag.schedule{background:#332B52;color:#C4B8F5}
 .schedule-row svg.ic{color:#5B4B9E}
+.schedule-row.done{opacity:.55}
+.schedule-row.done .schedule-title{text-decoration:line-through;color:var(--faint)}
+.cal-tag.schedule.done{background:var(--ok-soft);color:var(--ok);text-decoration:line-through}
+.cal-tag.schedule.clickable{cursor:pointer}
 html[data-theme="dark"] .schedule-row svg.ic{color:#C4B8F5}
 .year-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 @media(max-width:980px){.year-grid{grid-template-columns:repeat(2,1fr)}}
