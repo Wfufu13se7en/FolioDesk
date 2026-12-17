@@ -338,6 +338,10 @@ label.f>span{font-size:12.5px;color:var(--muted);font-weight:600}
 .ci-day.checked{background:var(--ok);border-color:var(--ok);color:#fff;animation:ci-pop .45s ease}
 .ci-day.today{border-color:var(--accent);color:var(--accent-text);font-weight:750;cursor:pointer}
 .ci-day.today.checked{color:#fff}
+.ci-day.past{cursor:pointer}
+.ci-day.past:hover{border-color:var(--accent)}
+.ci-day.makeup{background:transparent;border-color:var(--ok);color:var(--ok)}
+.ci-day.makeup:hover{border-color:var(--ok)}
 .ci-day .ci-tick{position:absolute;right:-3px;top:-3px;width:15px;height:15px;border-radius:50%;
   background:var(--surface);color:var(--ok);display:flex;align-items:center;justify-content:center;border:1px solid var(--ok)}
 .ci-day .ci-tick svg.ic{width:10px;height:10px;stroke-width:2.6}
