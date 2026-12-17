@@ -336,6 +336,7 @@ label.f>span{font-size:12.5px;color:var(--muted);font-weight:600}
 .ci-day{position:relative;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border2);
   background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
 .ci-day.checked{background:var(--ok);border-color:var(--ok);color:#fff;animation:ci-pop .45s ease}
+.ci-day.partial{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .ci-day.today{border-color:var(--accent);color:var(--accent-text);font-weight:750;cursor:pointer}
 .ci-day.today.checked{color:#fff}
 .ci-day.past{cursor:pointer}
@@ -463,6 +464,8 @@ html[data-theme="dark"] .checkin-card{background:linear-gradient(150deg,rgba(70,
 .ci-dot{display:flex;flex-direction:column;align-items:center;gap:4px}
 .ci-dot i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--border2);display:block}
 .ci-dot.on i{background:var(--accent);border-color:var(--accent)}
+.ci-dot.partial i{background:var(--accent-soft);border-color:var(--accent)}
+.ci-dot.makeup i{border-color:var(--accent)}
 .ci-dot.today em{color:var(--accent-text);font-weight:700}
 .ci-dot em{font-style:normal;font-size:11.5px;color:var(--muted)}
 .user-card{margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(242,246,250,.8));border:1px solid var(--border);box-shadow:inset 0 1px 0 #fff,var(--shadow)}
