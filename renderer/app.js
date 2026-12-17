@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.2';
+const RENDERER_VERSION = '1.3.3';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -1869,18 +1869,11 @@ function adminShellHtml() {
       '<span class="focus-bar-day">' + '一二三四五六日'[i] + '</span></div>';
   }).join('');
   const moduleRows = MODULES.map(mod => {
-    const hidden = s.hiddenModules.includes(mod.id);
-    const deleted = s.deletedModules.includes(mod.id);
-    if (deleted) return '';
+    const hidden = s.hiddenModules.includes(mod.id) || s.deletedModules.includes(mod.id);
     return '<div class="admin-module-row"><span class="grow admin-module-name">' + (ADMIN_MODULE_LABELS[mod.id] || mod.label) + '</span>' +
       '<span class="chip ' + (hidden ? '' : 'blue') + '">' + (hidden ? '已隐藏' : '显示中') + '</span>' +
-      '<button class="switch' + (hidden ? '' : ' on') + '" data-action="module-toggle-hide" data-id="' + mod.id + '" aria-label="' + (ADMIN_MODULE_LABELS[mod.id] || mod.label) + (hidden ? '显示' : '隐藏') + '" title="' + (hidden ? '点击显示' : '点击隐藏') + '"></button>' +
-      '<button class="btn sm danger-outline" data-action="module-delete" data-id="' + mod.id + '">删除</button></div>';
+      '<button class="switch' + (hidden ? '' : ' on') + '" data-action="module-toggle-hide" data-id="' + mod.id + '" aria-label="' + (ADMIN_MODULE_LABELS[mod.id] || mod.label) + (hidden ? '显示' : '隐藏') + '" title="' + (hidden ? '点击显示' : '点击隐藏') + '"></button></div>';
   }).join('');
-  const deletedRows = MODULES.filter(mod => s.deletedModules.includes(mod.id)).map(mod =>
-    '<div class="admin-module-row"><span class="grow admin-module-name">' + (ADMIN_MODULE_LABELS[mod.id] || mod.label) + '</span>' +
-    '<span class="chip red">已删除</span>' +
-    '<button class="btn sm primary" data-action="module-restore" data-id="' + mod.id + '">' + icon('restore') + '恢复</button></div>').join('');
   const navOrder = visibleNav();
   const sourceRows = state.briefing.sources.map((src, i) =>
     '<div class="module-row"><span class="grow"><b>' + esc(src.name) + '</b><br><span class="muted small">' + esc(src.url) + '</span></span>' +
@@ -1923,13 +1916,12 @@ function adminShellHtml() {
     (ui.adminMsg ? '<div class="notice ' + (ui.adminMsgErr ? 'red' : 'green') + '">' + icon(ui.adminMsgErr ? 'alert' : 'check') + '<span>' + esc(ui.adminMsg) + '</span></div>' : '') +
     metrics +
 
-    '<div class="admin-grid-main">' +
+    '<div class="admin-masonry">' +
     '<section class="card" id="admin-modules"><div class="card-head"><h3>功能模块</h3></div>' + moduleRows + '</section>' +
     '<section class="card admin-focus-card"><div class="card-head"><h3>本周专注</h3><span class="spacer"></span>' +
     '<span class="chip blue tabular">' + Math.round(weekFocusMin / 60 * 10) / 10 + ' 小时</span></div>' +
-    '<div class="focus-bars">' + focusBars + '</div></section></div>' +
+    '<div class="focus-bars">' + focusBars + '</div></section>' +
 
-    '<div class="admin-grid-2">' +
     '<section class="card" id="admin-navtheme"><div class="card-head"><h3>导航与主题</h3><span class="spacer"></span><span class="chip">已切到后台</span></div>' +
     '<div class="module-row"><span class="grow"><b>深色模式</b><br><span class="muted small">铬银未来 · 深浅可切</span></span>' +
     '<button class="switch' + (s.theme === 'dark' ? ' on' : '') + '" data-action="theme-toggle" aria-label="深色模式"></button></div>' +
@@ -1943,9 +1935,8 @@ function adminShellHtml() {
     '<p class="muted small">爬虫/RSS 抓取事实，AI 只做导读摘要；新闻保留来源与原文链接可溯源。</p>' + sourceRows +
     '<div class="form-grid" style="margin-top:14px"><label class="f"><span>源名称</span><input type="text" id="src-name" placeholder="如 新华网"></label>' +
     '<label class="f"><span>RSS 地址</span><input type="text" id="src-url" placeholder="https://…/rss"></label></div>' +
-    '<div class="row" style="margin-top:12px"><button class="btn" data-action="source-add">' + icon('plus') + '添加源</button></div></section></div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn" data-action="source-add">' + icon('plus') + '添加源</button></div></section>' +
 
-    '<div class="admin-grid-2">' +
     '<section class="card" id="admin-ai"><div class="card-head"><h3>AI / API 配置</h3><span class="spacer"></span>' +
     (aiConfigured() ? '<span class="chip green">已配置</span>' : '<span class="chip amber">未配置</span>') + '</div>' +
     '<div class="form-grid">' +
@@ -1984,9 +1975,8 @@ function adminShellHtml() {
     '<label class="f"><span>' + (s.privacyPasswordHash ? '新密码' : '设置密码') + '</span><input type="password" id="privacy-pw1" autocomplete="new-password"></label>' +
     '<label class="f"><span>再输一次确认</span><input type="password" id="privacy-pw2" autocomplete="new-password"></label></div>' +
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="privacy-set-password">保存密码</button>' +
-    (s.privacyPasswordHash ? '<button class="btn danger" data-action="privacy-clear-password">清除密码</button>' : '') + '</div></section></div>' +
+    (s.privacyPasswordHash ? '<button class="btn danger" data-action="privacy-clear-password">清除密码</button>' : '') + '</div></section>' +
 
-    '<div class="admin-grid-2">' +
     '<section class="card" id="admin-data"><div class="card-head"><h3>数据与备份</h3></div>' +
     '<p class="muted small">数据保存在本机应用数据目录，重启不丢。导出 JSON 不包含 API Key、隐私密码与二级密码；导入会覆盖当前数据（保留本机 Key、隐私密码与二级密码）。</p>' +
     '<div class="row" style="margin-top:14px;flex-wrap:wrap">' +
@@ -2007,10 +1997,8 @@ function adminShellHtml() {
     '<label class="f"><span>再输一次确认</span><input type="password" id="reset-pw2" autocomplete="new-password"></label></div>' +
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="reset-set-password">' + (s.resetPasswordHash ? '修改二级密码' : '保存二级密码') + '</button>' +
     (s.resetPasswordHash ? '<button class="btn danger" data-action="reset-clear-password">清除二级密码</button>' : '') + '</div></section>' +
-    '<section class="card"><div class="card-head"><h3>已删除模块</h3></div>' +
-    (deletedRows || '<p class="muted small">暂无已删除模块。删除功能模块后可在这里恢复，数据保留。</p>') + '</section></div>' +
 
-    '<section class="card" id="admin-update" style="margin-top:16px"><div class="card-head"><h3>应用更新</h3><span class="spacer"></span>' +
+    '<section class="card" id="admin-update"><div class="card-head"><h3>应用更新</h3><span class="spacer"></span>' +
     '<span class="chip blue tabular" style="font-size:15px;padding:6px 14px">当前版本 v' + esc(displayVersion()) + '</span></div>' +
     '<p class="muted small">以后更新不用再下载整个应用：拿到小更新包（几百 KB）后点「导入更新包」，校验通过会自动替换并重启，你的数据不受影响。也可以填更新地址检查新版。</p>' +
     (ui.updateMsg ? '<div class="notice ' + (ui.updateErr ? 'red' : 'green') + '" style="margin-top:12px">' + icon(ui.updateErr ? 'alert' : 'check') + '<span>' + esc(ui.updateMsg) + '</span></div>' : '') +
@@ -2023,7 +2011,7 @@ function adminShellHtml() {
     (ui.updateAvailable ? '<button class="btn primary" data-action="update-download" ' + (ui.updateBusy ? 'disabled' : '') + '>下载并更新到 v' + esc(ui.updateAvailable.version) + '</button>' : '') +
     '</div>' +
     (ui.updateAvailable && ui.updateAvailable.notes ? '<p class="muted small" style="margin-top:10px">更新说明：' + esc(ui.updateAvailable.notes) + '</p>' : '') +
-    '</section>' +
+    '</section></div>' +
     '</div></div></div></div>';
 }
 function readAiConfigFromForm() {
@@ -2975,21 +2963,13 @@ async function handleAction(action, el) {
     case 'module-toggle-hide': {
       const arr = state.settings.hiddenModules;
       const i = arr.indexOf(id);
-      if (i >= 0) arr.splice(i, 1); else arr.push(id);
+      const wasDeleted = state.settings.deletedModules.includes(id);
+      if (i >= 0 || wasDeleted) {
+        if (i >= 0) arr.splice(i, 1);
+        state.settings.deletedModules = state.settings.deletedModules.filter(x => x !== id);
+      } else arr.push(id);
       saveState(); render(); break;
     }
-    case 'module-delete': {
-      const mod = MODULES.find(m => m.id === id);
-      confirmModal('删除功能模块', '确认删除「' + (ADMIN_MODULE_LABELS[id] || (mod && mod.label) || id) + '」？前台将不再显示，数据保留，可在后台「已删除模块」恢复。', '删除', () => {
-        if (!state.settings.deletedModules.includes(id)) state.settings.deletedModules.push(id);
-        state.settings.hiddenModules = state.settings.hiddenModules.filter(x => x !== id);
-        saveState(); render(); toast('模块已删除，可在已删除模块恢复');
-      }, true);
-      break;
-    }
-    case 'module-restore':
-      state.settings.deletedModules = state.settings.deletedModules.filter(x => x !== id);
-      saveState(); render(); break;
     case 'nav-move': {
       const order = visibleNav().map(n => n.id);
       const i = order.indexOf(id);
