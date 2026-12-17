@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.3';
+const RENDERER_VERSION = '1.3.4';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -1320,11 +1320,14 @@ function checkinPanelHtml() {
   cells += '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++) {
     const ds = y + '-' + pad2(m + 1) + '-' + pad2(d);
-    const checked = dayChecked(ds);
+    const recs = checkinRecordsOn(ds);
+    const checked = recs.length > 0;
+    const makeup = checked && recs.every(x => x === '__makeup__');
     const isToday = ds === today;
-    cells += '<button class="ci-day' + (checked ? ' checked' : '') + (isToday ? ' today' : '') + '"' +
-      (isToday ? ' data-action="checkin-toggle-today"' : ' disabled') +
-      ' title="' + ds + (checked ? ' 已打卡' : '') + (isToday ? '（点按打卡/撤销）' : '') + '">' +
+    const isPast = ds < today;
+    cells += '<button class="ci-day' + (checked ? ' checked' : '') + (makeup ? ' makeup' : '') + (isToday ? ' today' : '') + (isPast ? ' past' : '') + '"' +
+      (isToday ? ' data-action="checkin-toggle-today"' : isPast ? ' data-action="checkin-makeup" data-date="' + ds + '"' : ' disabled') +
+      ' title="' + ds + (makeup ? ' 已补签（点按撤销补签）' : checked ? ' 已打卡' : isToday ? '（点按打卡/撤销）' : isPast ? '（点按补签）' : '') + '">' +
       '<span class="ci-num tabular">' + d + '</span>' + (checked ? '<span class="ci-tick">' + icon('check') + '</span>' : '') + '</button>';
   }
   const streak = streakDays();
@@ -1341,7 +1344,7 @@ function checkinPanelHtml() {
     '<div class="ci-grid">' + cells + '</div>' +
     '<div class="row" style="justify-content:space-between;margin-top:12px"><span>连续 <b class="tabular">' + streak + '</b> / ' + goal.streakDays + ' 天</span><b class="tabular">' + pct + '%</b></div>' +
     '<div class="progress" style="margin-top:6px"><i style="width:' + pct + '%"></i></div>' +
-    '<p class="muted small" style="margin-top:10px">点今天的圆圈打卡，再点撤销。专注达到每日目标会自动打卡。</p></div>';
+    '<p class="muted small" style="margin-top:10px">点今天的圆圈打卡，再点撤销；点过去的日期可以补签（空心圈），再点撤销补签。专注达到每日目标会自动打卡。</p></div>';
   const right =
     '<div class="ci-right"><h4>今日打卡</h4>' +
     state.checkin.items.map(it => {
@@ -2767,6 +2770,21 @@ async function handleAction(action, el) {
       saveState(); refreshCheckinPanel();
       if (!document.querySelector('.ci-panel')) render();
       break;
+    }
+    case 'checkin-makeup': {
+      const ds = el.dataset.date;
+      if (!ds || ds >= todayStr()) break;
+      const arr = checkinRecordsOn(ds);
+      const label = (+ds.slice(5, 7)) + '月' + (+ds.slice(8, 10)) + '日';
+      if (arr.some(x => x !== '__makeup__')) { toast(label + '已经打卡了，不用补签'); break; }
+      if (arr.includes('__makeup__')) {
+        delete state.checkin.records[ds];
+        toast('已撤销' + label + '补签');
+      } else {
+        state.checkin.records[ds] = ['__makeup__'];
+        toast('已补签' + label + '，连续 ' + streakDays() + ' 天');
+      }
+      saveState(); refreshCheckinPanel(); break;
     }
     case 'checkin-item': {
       const today = todayStr();
