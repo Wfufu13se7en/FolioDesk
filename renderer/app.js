@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.5';
+const RENDERER_VERSION = '1.3.6';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -1263,6 +1263,15 @@ function profileHtml() {
 /* ================= check-in ================= */
 function checkinRecordsOn(ds) { return state.checkin.records[ds] || []; }
 function dayChecked(ds) { return checkinRecordsOn(ds).length > 0; }
+function checkinDayState(ds) {
+  const recs = checkinRecordsOn(ds);
+  if (!recs.length) return { kind: 'none', done: 0, total: state.checkin.items.length };
+  if (recs.every(x => x === '__makeup__')) return { kind: 'makeup', done: 0, total: state.checkin.items.length };
+  const total = state.checkin.items.length + (recs.includes('__focus__') ? 1 : 0);
+  const done = recs.filter(id => id === '__focus__' || state.checkin.items.some(it => it.id === id)).length;
+  if (done <= 0) return { kind: 'partial', done: 0, total };
+  return { kind: done >= total ? 'full' : 'partial', done, total };
+}
 function streakDays() {
   let n = 0; let ds = todayStr();
   if (!dayChecked(ds)) ds = addDays(ds, -1);
@@ -1299,7 +1308,9 @@ function checkinCardHtml() {
   const pct = Math.min(100, Math.round(wkMin / (wkGoalH * 60) * 100));
   const monday = addDays(today, -(weekdayOf(today) - 1));
   const dots = [0,1,2,3,4,5,6].map(i => { const ds = addDays(monday, i);
-    return '<span class="ci-dot' + (dayChecked(ds) ? ' on' : '') + (ds === today ? ' today' : '') + '"><i></i><em>' + '一二三四五六日'[i] + '</em></span>'; }).join('');
+    const kind = checkinDayState(ds).kind;
+    const cls = kind === 'full' ? ' on' : kind === 'partial' ? ' partial' : kind === 'makeup' ? ' makeup' : '';
+    return '<span class="ci-dot' + cls + (ds === today ? ' today' : '') + '"><i></i><em>' + '一二三四五六日'[i] + '</em></span>'; }).join('');
   return '<button class="checkin-card" data-action="checkin-open" title="打开连续学习打卡">' +
     '<span class="row" style="justify-content:space-between"><span class="ci-title">连续学习 ' + icon('edit') + '</span>' +
     '<span class="chip blue">目标 ' + goal + ' 天</span></span>' +
@@ -1320,15 +1331,16 @@ function checkinPanelHtml() {
   cells += '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++) {
     const ds = y + '-' + pad2(m + 1) + '-' + pad2(d);
-    const recs = checkinRecordsOn(ds);
-    const checked = recs.length > 0;
-    const makeup = checked && recs.every(x => x === '__makeup__');
+    const st = checkinDayState(ds);
     const isToday = ds === today;
     const isPast = ds < today;
-    cells += '<button class="ci-day' + (checked ? ' checked' : '') + (makeup ? ' makeup' : '') + (isToday ? ' today' : '') + (isPast ? ' past' : '') + '"' +
+    const cls = st.kind === 'full' ? ' checked' : st.kind === 'partial' ? ' partial' : st.kind === 'makeup' ? ' checked makeup' : '';
+    const status = st.kind === 'makeup' ? ' 已补签'
+      : st.kind === 'none' ? '' : ' 已完成 ' + st.done + '/' + st.total + ' 项';
+    cells += '<button class="ci-day' + cls + (isToday ? ' today' : '') + (isPast ? ' past' : '') + '"' +
       (!isPast && !isToday ? ' disabled' : ' data-action="checkin-day" data-date="' + ds + '"') +
-      ' title="' + ds + (makeup ? ' 已补签（点按查看/修改）' : checked ? ' 已打卡（点按查看/修改）' : isToday ? '（点按查看/修改）' : '（点按补签）') + '">' +
-      '<span class="ci-num tabular">' + d + '</span>' + (checked ? '<span class="ci-tick">' + icon('check') + '</span>' : '') + '</button>';
+      ' title="' + ds + status + (!isPast && !isToday ? '' : st.kind === 'none' && isPast ? '（点按补签）' : '（点按查看/修改）') + '">' +
+      '<span class="ci-num tabular">' + d + '</span>' + (st.kind === 'full' || st.kind === 'makeup' ? '<span class="ci-tick">' + icon('check') + '</span>' : '') + '</button>';
   }
   const streak = streakDays();
   const goal = state.checkin.goals;
@@ -1344,7 +1356,7 @@ function checkinPanelHtml() {
     '<div class="ci-grid">' + cells + '</div>' +
     '<div class="row" style="justify-content:space-between;margin-top:12px"><span>连续 <b class="tabular">' + streak + '</b> / ' + goal.streakDays + ' 天</span><b class="tabular">' + pct + '%</b></div>' +
     '<div class="progress" style="margin-top:6px"><i style="width:' + pct + '%"></i></div>' +
-    '<p class="muted small" style="margin-top:10px">点日期查看那天完成/未完成的打卡项，可以修改，过去的日期点「确定补签」保存。专注达到每日目标会自动打卡。</p></div>';
+    '<p class="muted small" style="margin-top:10px">空圈没打卡，浅绿完成部分，深绿全部完成。点日期查看/修改那天的打卡项，过去的日期点「确定补签」保存。</p></div>';
   const right =
     '<div class="ci-right"><h4>今日打卡</h4>' +
     state.checkin.items.map(it => {
