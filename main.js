@@ -6,6 +6,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const updater = require('./updater');
 const BASE_VERSION = require('./package.json').version;
+// Keep legacy data dir after rename FolioDesk -> FolioDesk so existing data is preserved.
+try { app.setPath('userData', path.join(app.getPath('appData'), 'FolioDesk')); } catch (e) {}
 
 const DATA_FILE_NAME = 'foliodesk-data.json';
 const FETCH_TIMEOUT_MS = 30_000;
