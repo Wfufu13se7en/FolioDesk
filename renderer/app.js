@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.7';
+const RENDERER_VERSION = '1.3.8';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -1556,11 +1556,11 @@ function academicsHtml() {
       ' · 学分 ' + (+c.credit || 0) + '</span></span>' +
       '<button class="icon-btn sm" data-action="course-edit" data-id="' + c.id + '" title="编辑">' + icon('edit') + '</button>' +
       '<button class="icon-btn sm" data-action="course-delete" data-id="' + c.id + '" title="删除">' + icon('trash') + '</button></div>' +
-      '<div class="course-note-block"><div class="course-note-head"><span>备注</span>' +
-      '<span class="muted small note-saved" data-note-saved="' + c.id + '">输入即自动保存</span></div>' +
-      '<textarea class="course-note" data-course-note="' + c.id + '" placeholder="像备忘录一样随便写：考核方式、重点章节、老师要求、重要日期……">' + esc(c.note || '') + '</textarea>' +
+      '<details class="course-detail"><summary><span>备注</span><span class="note-preview" data-note-preview="' + c.id + '">' + esc(courseNotePreview(c)) + '</span></summary>' +
+      '<textarea class="course-note" data-course-note="' + c.id + '" placeholder="像备忘录一样随便写：考核方式、重点章节、老师要求、重要日期……没有字数限制，输入即自动保存。">' + esc(c.note || '') + '</textarea>' +
+      '<p class="muted small note-saved" data-note-saved="' + c.id + '">输入即自动保存</p>' +
       (exams.length ? '<div style="margin-top:10px"><p class="muted small">考试安排（自动同步）</p>' + exams.map(e => examRowHtml(e, false)).join('') + '</div>' : '') +
-      '</div></article>';
+      '</details></article>';
   }).join('') : '<section class="card">' + emptyHtml('book', '本学期还没有课程', '<button class="btn sm primary" data-action="goto-import">导入课表</button>') + '</section>';
   const unmatched = state.exams.filter(e => !state.courses.some(c => {
     const cn = normalizeCourseName(c.name), en = normalizeCourseName(e.courseName);
@@ -3293,9 +3293,16 @@ document.addEventListener('change', e => {
 function autoGrowNote(el) {
   if (!el) return;
   const cap = el.id === 'course-detail-note' ? 280 : 168;
+  const floor = el.id === 'course-detail-note' ? 180 : 120;
   el.style.height = 'auto';
-  el.style.height = Math.min(cap, Math.max(64, el.scrollHeight + 2)) + 'px';
+  el.style.height = Math.min(cap, Math.max(floor, el.scrollHeight + 2)) + 'px';
 }
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (d && d.classList && d.classList.contains('course-detail') && d.open) {
+    autoGrowNote(d.querySelector('.course-note'));
+  }
+}, true);
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'focus-custom') {
@@ -3310,6 +3317,8 @@ document.addEventListener('input', e => {
       course.note = el.value;
       saveState();
       autoGrowNote(el);
+      const prev = document.querySelector('[data-note-preview="' + course.id + '"]');
+      if (prev) prev.textContent = courseNotePreview(course);
       const saved = document.querySelector('[data-note-saved="' + course.id + '"]');
       if (saved) saved.textContent = '已自动保存';
     }
