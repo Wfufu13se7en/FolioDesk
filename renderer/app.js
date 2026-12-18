@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.8';
+const RENDERER_VERSION = '1.3.9';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -1556,11 +1556,16 @@ function academicsHtml() {
       ' · 学分 ' + (+c.credit || 0) + '</span></span>' +
       '<button class="icon-btn sm" data-action="course-edit" data-id="' + c.id + '" title="编辑">' + icon('edit') + '</button>' +
       '<button class="icon-btn sm" data-action="course-delete" data-id="' + c.id + '" title="删除">' + icon('trash') + '</button></div>' +
-      '<details class="course-detail"><summary><span>备注</span><span class="note-preview" data-note-preview="' + c.id + '">' + esc(courseNotePreview(c)) + '</span></summary>' +
-      '<textarea class="course-note" data-course-note="' + c.id + '" placeholder="像备忘录一样随便写：考核方式、重点章节、老师要求、重要日期……没有字数限制，输入即自动保存。">' + esc(c.note || '') + '</textarea>' +
-      '<p class="muted small note-saved" data-note-saved="' + c.id + '">输入即自动保存</p>' +
+      '<div class="course-note-block"><div class="course-note-head"><span>备注</span>' +
+      '<button class="btn sm ghost" data-action="course-note-edit" data-id="' + c.id + '">' + icon('edit') + '编辑</button></div>' +
+      '<div class="course-note-view' + (c.note ? '' : ' empty') + '" data-note-view="' + c.id + '">' +
+      (c.note ? esc(c.note) : '暂无备注，点「编辑」添加') + '</div>' +
+      '<textarea class="course-note" data-course-note="' + c.id + '" hidden placeholder="像备忘录一样随便写：考核方式、重点章节、老师要求、重要日期……没有字数限制，输入即自动保存。">' + esc(c.note || '') + '</textarea>' +
+      '<div class="course-note-foot" data-note-foot="' + c.id + '" hidden>' +
+      '<span class="muted small note-saved" data-note-saved="' + c.id + '">输入即自动保存</span>' +
+      '<button class="btn sm primary" data-action="course-note-done" data-id="' + c.id + '">完成</button></div>' +
       (exams.length ? '<div style="margin-top:10px"><p class="muted small">考试安排（自动同步）</p>' + exams.map(e => examRowHtml(e, false)).join('') + '</div>' : '') +
-      '</details></article>';
+      '</div></article>';
   }).join('') : '<section class="card">' + emptyHtml('book', '本学期还没有课程', '<button class="btn sm primary" data-action="goto-import">导入课表</button>') + '</section>';
   const unmatched = state.exams.filter(e => !state.courses.some(c => {
     const cn = normalizeCourseName(c.name), en = normalizeCourseName(e.courseName);
@@ -2926,6 +2931,34 @@ async function handleAction(action, el) {
     case 'course-new':
       if (!currentSemester()) { toast('先创建学期', true); break; }
       courseModal(null); break;
+    case 'course-note-edit': {
+      const view = document.querySelector('[data-note-view="' + id + '"]');
+      const ta = document.querySelector('[data-course-note="' + id + '"]');
+      const foot = document.querySelector('[data-note-foot="' + id + '"]');
+      if (view) view.hidden = true;
+      if (ta) { ta.hidden = false; autoGrowNote(ta); ta.focus(); }
+      if (foot) foot.hidden = false;
+      el.hidden = true;
+      break;
+    }
+    case 'course-note-done': {
+      const course = state.courses.find(c => c.id === id);
+      const view = document.querySelector('[data-note-view="' + id + '"]');
+      const ta = document.querySelector('[data-course-note="' + id + '"]');
+      const foot = document.querySelector('[data-note-foot="' + id + '"]');
+      if (view) {
+        const text = course ? (course.note || '') : '';
+        view.textContent = text || '暂无备注，点「编辑」添加';
+        view.classList.toggle('empty', !text);
+        view.hidden = false;
+        view.scrollTop = 0;
+      }
+      if (ta) ta.hidden = true;
+      if (foot) foot.hidden = true;
+      const editBtn = document.querySelector('[data-action="course-note-edit"][data-id="' + id + '"]');
+      if (editBtn) editBtn.hidden = false;
+      break;
+    }
     case 'course-edit': courseModal(state.courses.find(c => c.id === id)); break;
     case 'course-detail': courseDetailModal(state.courses.find(c => c.id === id)); break;
     case 'course-detail-edit':
@@ -3297,12 +3330,6 @@ function autoGrowNote(el) {
   el.style.height = 'auto';
   el.style.height = Math.min(cap, Math.max(floor, el.scrollHeight + 2)) + 'px';
 }
-document.addEventListener('toggle', e => {
-  const d = e.target;
-  if (d && d.classList && d.classList.contains('course-detail') && d.open) {
-    autoGrowNote(d.querySelector('.course-note'));
-  }
-}, true);
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'focus-custom') {
@@ -3317,8 +3344,8 @@ document.addEventListener('input', e => {
       course.note = el.value;
       saveState();
       autoGrowNote(el);
-      const prev = document.querySelector('[data-note-preview="' + course.id + '"]');
-      if (prev) prev.textContent = courseNotePreview(course);
+      const view = document.querySelector('[data-note-view="' + course.id + '"]');
+      if (view) { view.textContent = course.note || '暂无备注，点「编辑」添加'; view.classList.toggle('empty', !course.note); }
       const saved = document.querySelector('[data-note-saved="' + course.id + '"]');
       if (saved) saved.textContent = '已自动保存';
     }
