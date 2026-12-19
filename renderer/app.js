@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.10';
+const RENDERER_VERSION = '1.3.11';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -63,7 +63,7 @@ function defaultState() {
     todos: [], schedules: [], diary: [], moods: [],
     focus: { records: [], minutes: 25, method: 'pomodoro' },
     ai: { provider: '', protocol: 'openai', baseUrl: '', apiKey: '', models: [], defaultModel: '', selectedModel: '', chats: [] },
-    briefing: { sources: JSON.parse(JSON.stringify(DEFAULT_SOURCES)), items: [], fetchedAt: null },
+    briefing: { sources: JSON.parse(JSON.stringify(DEFAULT_SOURCES)), items: [], fetchedAt: null, keywords: [], keywordOnly: false },
     lastImportSnapshot: null,
     checkin: {
       items: [
@@ -97,6 +97,8 @@ function normalizeState(s) {
   if (!Array.isArray(out.ai.chats)) out.ai.chats = [];
   if (!Array.isArray(out.briefing.sources)) out.briefing.sources = d.briefing.sources;
   if (!Array.isArray(out.briefing.items)) out.briefing.items = [];
+  if (!Array.isArray(out.briefing.keywords)) out.briefing.keywords = [];
+  out.briefing.keywordOnly = !!out.briefing.keywordOnly;
   ['hiddenModules', 'deletedModules', 'navOrder'].forEach(k => { if (!Array.isArray(out.settings[k])) out.settings[k] = []; });
   out.courses.forEach(migrateCourseNote);
   out.schedules.forEach(x => { x.done = !!x.done; if (!x.done) delete x.completedAt; });
@@ -605,7 +607,7 @@ function dashboardHtml() {
   const weekPct = sem && wk ? Math.max(0, Math.min(100, Math.round(wk / totalWk * 100))) : 0;
   const name = state.profile.name ? '，' + esc(state.profile.name) : '';
   const upcoming = upcomingExams(3);
-  const briefTop = (state.briefing.items || []).slice(0, 3);
+  const briefTop = sortBriefingItems([...(state.briefing.items || [])]).slice(0, 3);
   const diaryToday = state.diary.filter(d => d.date === today).length;
 
   const weekFocusMin = focusMinutesThisWeek();
@@ -1824,22 +1826,47 @@ function parseRss(xmlText, source) {
     };
   }).filter(it => it.title);
 }
+function briefingKeywords() {
+  return (state.briefing.keywords || []).map(k => String(k).trim()).filter(Boolean);
+}
+function briefingMatch(it) {
+  const hay = ((it.title || '') + ' ' + (it.fact || '')).toLowerCase();
+  return briefingKeywords().find(k => hay.includes(k.toLowerCase())) || '';
+}
+function sortBriefingItems(items) {
+  return items.sort((a, b) =>
+    ((briefingMatch(b) ? 1 : 0) - (briefingMatch(a) ? 1 : 0)) ||
+    String(b.publishedAt).localeCompare(String(a.publishedAt)));
+}
 async function refreshBriefing() {
   const enabled = state.briefing.sources.filter(s => s.enabled);
   if (!enabled.length) { toast('没有启用的早报源，去后台打开至少一个', true); return; }
-  ui.briefingBusy = true; render();
+  ui.briefingBusy = true;
+  ui.briefingProgress = '正在并行抓取 ' + enabled.length + ' 个源…';
+  render();
   const items = []; const errors = [];
-  for (const src of enabled) {
-    const res = await fetchText(src.url);
+  let doneCount = 0;
+  // 并行抓取：总耗时约等于最慢的单个源；每个源回来就先上屏，不等全部完成。
+  // 单源渲染层 12 秒超时兜底，慢源不拖住整页。
+  await Promise.all(enabled.map(async src => {
+    const res = await Promise.race([
+      fetchText(src.url),
+      new Promise(resolve => setTimeout(() => resolve({ ok: false, text: '', error: '超时' }), 12000))
+    ]);
     if (res.ok && res.text) {
       try { items.push(...parseRss(res.text, src)); }
       catch (e) { errors.push(src.name + ' 解析失败'); }
     } else errors.push(src.name + ' 抓取失败' + (res.error ? '（' + res.error + '）' : ''));
-  }
-  items.sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
-  state.briefing.items = items.slice(0, 40);
+    doneCount++;
+    ui.briefingProgress = '已完成 ' + doneCount + '/' + enabled.length + ' 个源，已抓取 ' + items.length + ' 条…';
+    state.briefing.items = sortBriefingItems([...items]).slice(0, 40);
+    state.briefing.errors = [...errors];
+    render();
+  }));
+  state.briefing.items = sortBriefingItems(items).slice(0, 40);
   state.briefing.fetchedAt = new Date().toISOString();
   state.briefing.errors = errors;
+  ui.briefingProgress = '';
   saveState();
   if (items.length && aiConfigured()) {
     try {
@@ -1865,21 +1892,36 @@ async function refreshBriefing() {
 }
 function briefingHtml() {
   const b = state.briefing;
+  const kws = briefingKeywords();
+  const kwEditor = '<div class="brief-kw"><span class="brief-kw-label">关注关键词</span>' +
+    kws.map((k, i) => '<span class="chip blue">' + esc(k) +
+      ' <button class="kw-del" data-action="brief-kw-del" data-i="' + i + '" title="删除关键词">×</button></span>').join('') +
+    '<input type="text" id="brief-kw-input" placeholder="输入关键词，如 大宗商品、雅思，多个用逗号分隔">' +
+    '<button class="btn sm" data-action="brief-kw-add">添加</button>' +
+    '<label class="brief-kw-only"><span>仅看命中</span>' +
+    '<button class="switch' + (b.keywordOnly ? ' on' : '') + '" data-action="brief-kw-only" aria-label="仅看命中关键词"></button></label></div>' +
+    '<p class="muted small" style="margin-top:6px">命中关键词的新闻会置顶并标记，AI 摘要优先生成命中条目。</p>';
   const head = '<section class="card"><div class="card-head"><h3>' + icon('newspaper') + '每日早报</h3>' +
     (b.fetchedAt ? '<span class="chip tabular">抓取于 ' + esc(b.fetchedAt.slice(0, 16).replace('T', ' ')) + '</span>' : '') +
     '<span class="spacer"></span><button class="btn" data-action="open-admin">' + icon('settings') + '早报源开关</button>' +
     '<button class="btn primary" data-action="briefing-refresh" ' + (ui.briefingBusy ? 'disabled' : '') + '>' +
     icon('refresh') + (ui.briefingBusy ? '抓取中…' : '刷新早报') + '</button></div>' +
-    '<p class="muted small">RSS 抓取原文事实，AI 只做导读摘要，不改标题、来源、时间与链接。' +
-    (aiConfigured() ? '' : '当前未配置 AI，只显示原文事实，未生成摘要。') + '</p>' +
+    (ui.briefingBusy && ui.briefingProgress ? '<p class="muted small" style="margin-top:8px">' + esc(ui.briefingProgress) + '</p>' : '') +
+    '<p class="muted small">RSS 并行抓取原文事实，AI 只做导读摘要，不改标题、来源、时间与链接。' +
+    (aiConfigured() ? '' : '当前未配置 AI，只显示原文事实，未生成摘要。') + '</p>' + kwEditor +
     ((b.errors && b.errors.length) ? '<div class="notice amber" style="margin-top:10px">' + icon('alert') + '<span>' + esc(b.errors.join('；')) + '</span></div>' : '') +
     (b.aiError ? '<div class="notice amber" style="margin-top:10px">' + icon('alert') + '<span>AI 摘要未生成：' + esc(b.aiError) + '</span></div>' : '') +
     '</section>';
   if (!b.items.length) return '<div class="page wide">' + head + '<section class="card">' +
     emptyHtml('newspaper', '还没有早报。点「刷新早报」从启用的 RSS 源抓取；无网络时这里保持空，不编造内容。') + '</section></div>';
-  const list = '<section class="card">' + b.items.map(it =>
-    '<article class="brief-item"><h4>' + (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noreferrer">' + esc(it.title) + '</a>' : esc(it.title)) + '</h4>' +
+  const visible = sortBriefingItems([...b.items]).filter(it => !b.keywordOnly || briefingMatch(it));
+  if (!visible.length) return '<div class="page wide">' + head + '<section class="card">' +
+    emptyHtml('newspaper', '本次抓取没有命中关键词的新闻。关掉「仅看命中」可看全部，或换个关键词再刷新。') + '</section></div>';
+  const list = '<section class="card">' + visible.map(it => {
+    const hit = briefingMatch(it);
+    return '<article class="brief-item"><h4>' + (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noreferrer">' + esc(it.title) + '</a>' : esc(it.title)) + '</h4>' +
     '<div class="row" style="margin-top:6px;flex-wrap:wrap"><span class="chip">' + esc(it.source) + '</span>' +
+    (hit ? '<span class="chip amber">命中「' + esc(hit) + '」</span>' : '') +
     (it.publishedAt ? '<span class="chip tabular">发布 ' + esc(it.publishedAt) + '</span>' : '') +
     '<span class="chip tabular">抓取 ' + esc((it.fetchedAt || '').slice(0, 16).replace('T', ' ')) + ' · ' + esc(it.fetchMethod || 'RSS') + '</span></div>' +
     (it.fact ? '<div class="fact-box"><div class="box-label">原文事实</div>' + esc(it.fact) + '</div>' : '') +
@@ -1888,8 +1930,8 @@ function briefingHtml() {
       : '<div class="summary-box"><div class="box-label">AI 导读摘要</div><span class="muted">' +
         (aiConfigured() ? '未生成（刷新时自动生成）' : '未配置 AI，未生成摘要') + '</span></div>') +
     '<p class="muted tiny" style="margin-top:8px">来源链：' + esc(it.source) + ' RSS（' + esc(it.sourceUrl || '') + '）→ 原文' +
-    (it.link ? ' <a href="' + esc(it.link) + '" target="_blank" rel="noreferrer">' + esc(it.link) + '</a>' : '') + '</p></article>'
-  ).join('') + '</section>';
+    (it.link ? ' <a href="' + esc(it.link) + '" target="_blank" rel="noreferrer">' + esc(it.link) + '</a>' : '') + '</p></article>';
+  }).join('') + '</section>';
   return '<div class="page wide">' + head + list + '</div>';
 }
 
@@ -3072,6 +3114,28 @@ async function handleAction(action, el) {
       break;
     }
     case 'briefing-refresh': await refreshBriefing(); break;
+    case 'brief-kw-add': {
+      const input = document.getElementById('brief-kw-input');
+      const parts = String(input ? input.value : '').split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean);
+      if (!parts.length) { toast('先输入关键词', true); break; }
+      const cur = briefingKeywords();
+      parts.forEach(k => { if (!cur.includes(k)) cur.push(k); });
+      state.briefing.keywords = cur;
+      saveState(); render(); toast('已添加关键词，命中新闻将置顶');
+      break;
+    }
+    case 'brief-kw-del': {
+      const cur = briefingKeywords();
+      cur.splice(+el.dataset.i, 1);
+      state.briefing.keywords = cur;
+      if (!cur.length) state.briefing.keywordOnly = false;
+      saveState(); render();
+      break;
+    }
+    case 'brief-kw-only':
+      state.briefing.keywordOnly = !state.briefing.keywordOnly;
+      saveState(); render();
+      break;
 
     /* admin: modules / nav / sources */
     case 'module-toggle-hide': {
