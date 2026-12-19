@@ -22,7 +22,7 @@ const NAV_BASE = [
   { id: 'profile', label: '我的主页', icon: 'user' }
 ];
 const WEEKDAY_CN = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-const PERIOD_START = { 1: '08:00', 2: '08:55', 3: '10:00', 4: '10:55', 5: '13:00', 6: '13:55', 7: '15:00', 8: '15:55', 9: '18:00', 10: '18:55', 11: '19:50', 12: '20:45', 13: '21:40' };
+const PERIOD_START = { 1: '08:00', 2: '08:55', 3: '10:00', 4: '10:55', 5: '13:00', 6: '13:55', 7: '15:00', 8: '15:55', 9: '18:00', 10: '18:55', 11: '20:00', 12: '20:55', 13: '21:50' };
 const AVATAR_COLORS = ['#2F7DE1', '#5E7A92', '#2E9E6B', '#C98A1B', '#8B6FC7', '#D6456B', '#1F8A9E', '#3B4654'];
 const MOOD_PRESETS = [
   { name: '开心', emoji: '😊', color: '#F2B33D' },
@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.9';
+const RENDERER_VERSION = '1.3.10';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
