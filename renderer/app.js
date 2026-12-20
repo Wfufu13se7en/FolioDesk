@@ -48,7 +48,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.3.14';
+const RENDERER_VERSION = '1.4.0';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -129,10 +129,6 @@ function migrateCourseNote(c) {
   if (c.importantDates) parts.push('重要日期：\n' + c.importantDates);
   c.note = parts.join('\n\n');
 }
-function courseNotePreview(c) {
-  const line = String((c && c.note) || '').split('\n').map(x => x.trim()).find(Boolean);
-  return line || '暂无备注';
-}
 
 /* ================= storage bridge ================= */
 const hasBridge = typeof window !== 'undefined' && window.folio && typeof window.folio.loadState === 'function';
@@ -176,7 +172,7 @@ const ui = {
   calYear: new Date().getFullYear(), calMonth: new Date().getMonth(), calMode: 'month',
   selectedDate: todayStr(), calAddOpen: '',
   importTab: 'course', importOpen: true, importPreview: null, examPreview: null, importMsg: '', importBusy: false,
-  focusLeft: 25 * 60, focusTotal: 25 * 60, focusElapsed: 0, focusNote: '', focusRunning: false, focusTimer: null,
+  focusLeft: 25 * 60, focusTotal: 25 * 60, focusElapsed: 0, focusNote: '', focusStartAt: 0, focusBaseElapsed: 0, focusBaseLeft: 0, focusRunning: false, focusTimer: null,
   currentChatId: null, aiBusy: false, planPreview: null,
   diaryOpenId: null, showKey: false, briefingBusy: false, adminMsg: '', aiMsg: '',
   adminSection: 'overview', appVersion: '', updateMsg: '', updateErr: false, updateBusy: false, updateAvailable: null,
@@ -1017,6 +1013,37 @@ function focusCardHtml(clickable) {
     '<button class="btn sm primary" data-action="start-focus">' + icon('play') + '开始</button></div></section>';
 }
 
+function addFocusRecord(minutes) {
+  const now = new Date();
+  state.focus.records.push({ id: uid(), date: todayStr(), minutes: minutes,
+    note: ui.focusNote.trim(), time: pad2(now.getHours()) + ':' + pad2(now.getMinutes()) });
+}
+const FOCUS_COLORS = ['#4f8cff', '#34c759', '#ff9f0a', '#bf5af2', '#ff6482', '#64d2ff', '#ffd60a', '#30d158'];
+function focusDonutHtml() {
+  const today = todayStr();
+  const recs = state.focus.records.filter(r => r.date === today);
+  const total = recs.reduce((a, r) => a + (+r.minutes || 0), 0);
+  const R = 52, C = 2 * Math.PI * R;
+  let acc = 0;
+  const segs = total ? recs.map((r, i) => {
+    const frac = (+r.minutes || 0) / total;
+    const seg = '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + FOCUS_COLORS[i % FOCUS_COLORS.length] +
+      '" stroke-width="18" stroke-dasharray="' + Math.max(0, frac * C - 2) + ' ' + C + '" stroke-dashoffset="' + (-acc * C) +
+      '" transform="rotate(-90 70 70)"><title>' + esc(r.note || '专注') + ' · ' + (+r.minutes || 0) + ' 分钟</title></circle>';
+    acc += frac;
+    return seg;
+  }).join('') : '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="var(--border)" stroke-width="18"/>';
+  return '<div class="focus-donut-wrap clickable" data-action="focus-donut-open" title="点击查看专注详情"><div class="focus-donut">' +
+    '<svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="今日专注构成">' + segs + '</svg>' +
+    '<div class="focus-donut-center"><b class="tabular">' + total + '</b><span>今日分钟</span></div></div>' +
+    '<div class="focus-donut-legend">' +
+    (recs.length ? recs.map((r, i) =>
+      '<div class="focus-legend-row"><i style="background:' + FOCUS_COLORS[i % FOCUS_COLORS.length] + '"></i>' +
+      '<span class="grow">' + esc(r.note || '专注') + (r.time ? '<span class="muted small"> · ' + esc(r.time) + '</span>' : '') + '</span>' +
+      '<b class="tabular">' + (+r.minutes || 0) + ' 分</b></div>').join('')
+      : '<p class="muted small">今天还没有专注记录，完成一次后这里会画成一个圆。</p>') +
+    '</div></div>';
+}
 /* 「待办与专注」页左侧大专注区：方法卡 + 预设 + 开始 */
 function focusPanelHtml() {
   const today = todayStr();
@@ -1032,6 +1059,7 @@ function focusPanelHtml() {
       : (focusMode() === 'up' ? '正计时' : state.focus.minutes + '<span>分钟</span>')) + '</div>' +
     '<div class="row focus-panel-stats"><div class="stat"><b class="tabular">' + focusMinutesOn(today) + '<span class="small muted"> 分钟</span></b><span>今日专注</span></div>' +
     '<div class="stat"><b class="tabular">' + state.focus.records.length + '</b><span>累计次数</span></div></div></div>' +
+    focusDonutHtml() +
     '<h4 class="muted small focus-methods-title">推荐专注方法</h4>' +
     '<div class="focus-methods">' + FOCUS_METHODS.map(m =>
       '<button class="focus-method' + (state.focus.method === m.id ? ' selected' : '') + '" data-action="focus-method" data-method="' + m.id + '" aria-pressed="' + (state.focus.method === m.id) + '">' +
@@ -1052,9 +1080,9 @@ function todosHtml() {
     ['已逾期', state.todos.filter(t => !t.done && t.date && t.date < todayStr())],
     ['今天', todosOnDate(todayStr())],
     ['接下来', state.todos.filter(t => t.date && t.date > todayStr()).sort((a, b) => a.date.localeCompare(b.date))],
-    ['无日期', state.todos.filter(t => !t.date)],
-    ['已完成', state.todos.filter(t => t.done && t.date && t.date < todayStr())]
+    ['无日期', state.todos.filter(t => !t.date)]
   ];
+  const pastDone = state.todos.filter(t => t.done && t.date && t.date < todayStr());
   const todoCard = '<section class="card todo-note"><div class="card-head"><h3>' + icon('check-square') + '全部待办</h3>' +
     '<span class="chip">' + state.todos.filter(t => !t.done).length + ' 项未完成</span><span class="spacer"></span>' +
     '<button class="btn" data-action="schedule-new">' + icon('plus') + '添加日程</button>' +
@@ -1063,6 +1091,9 @@ function todosHtml() {
     (state.todos.length
       ? groups.filter(g => g[1].length).map(g => '<h4 class="muted small" style="margin:14px 0 4px">' + g[0] + '</h4>' + g[1].map(todoRowHtml).join('')).join('')
       : emptyHtml('check-square', '还没有待办', '<button class="btn sm primary" data-action="todo-new">新增一条</button>')) +
+    (pastDone.length
+      ? '<div class="past-done-row"><button class="btn" data-action="past-done-open">' + icon('check') + '查看过去已完成（' + pastDone.length + '）</button></div>'
+      : '') +
     '</section>';
   // 「待办与专注」页：专注卡与全部待办并列（专注模块隐藏时只显示待办）
   if (!moduleVisible('focus')) return '<div class="page wide">' + todoCard + '</div>';
@@ -1170,34 +1201,37 @@ function setFocusMinutes(min, methodId) {
   ui.focusTotal = min * 60; ui.focusLeft = min * 60;
   saveState(); render();
 }
+function syncFocusClock() {
+  if (!ui.focusRunning || !ui.focusStartAt) return;
+  const passed = Math.floor((Date.now() - ui.focusStartAt) / 1000);
+  if (focusMode() === 'up') ui.focusElapsed = ui.focusBaseElapsed + passed;
+  else ui.focusLeft = Math.max(0, ui.focusBaseLeft - passed);
+}
+function paintFocusTime() {
+  const el = document.getElementById('focus-time');
+  if (el) el.textContent = focusTimeText();
+  const pel = document.getElementById('focus-panel-time');
+  if (pel) pel.textContent = focusTimeText();
+}
 function stopFocusTimer() {
+  syncFocusClock();
   ui.focusRunning = false;
+  ui.focusStartAt = 0;
   if (ui.focusTimer) { clearInterval(ui.focusTimer); ui.focusTimer = null; }
 }
 function startFocusTimer() {
   stopFocusTimer();
+  if (focusMode() === 'down' && ui.focusLeft <= 0) ui.focusLeft = ui.focusTotal;
+  ui.focusBaseElapsed = ui.focusElapsed;
+  ui.focusBaseLeft = ui.focusLeft;
+  ui.focusStartAt = Date.now();
   ui.focusRunning = true;
-  if (focusMode() === 'up') {
-    ui.focusTimer = setInterval(() => {
-      ui.focusElapsed += 1;
-      const el = document.getElementById('focus-time');
-      if (el) el.textContent = focusTimeText();
-      const pel = document.getElementById('focus-panel-time');
-      if (pel) pel.textContent = focusTimeText();
-    }, 1000);
-    render();
-    return;
-  }
-  if (ui.focusLeft <= 0) { ui.focusLeft = ui.focusTotal; }
   ui.focusTimer = setInterval(() => {
-    ui.focusLeft -= 1;
-    const el = document.getElementById('focus-time');
-    if (el) el.textContent = focusTimeText();
-    const pel = document.getElementById('focus-panel-time');
-    if (pel) pel.textContent = focusTimeText();
-    if (ui.focusLeft <= 0) {
+    syncFocusClock();
+    paintFocusTime();
+    if (focusMode() === 'down' && ui.focusLeft <= 0) {
       stopFocusTimer();
-      state.focus.records.push({ id: uid(), date: todayStr(), minutes: Math.round(ui.focusTotal / 60), note: ui.focusNote.trim() });
+      addFocusRecord(Math.round(ui.focusTotal / 60));
       ui.focusNote = '';
       maybeAutoCheckinFocus();
       saveState();
@@ -1206,7 +1240,7 @@ function startFocusTimer() {
       ui.focusLeft = ui.focusTotal;
       render();
     }
-  }, 1000);
+  }, 250);
   render();
 }
 
@@ -2828,11 +2862,11 @@ async function handleAction(action, el) {
       saveState(); render(); break;
     case 'focus-reset': stopFocusTimer(); ui.focusElapsed = 0; ui.focusLeft = ui.focusTotal; render(); break;
     case 'focus-end': {
-      const elapsedSec = focusMode() === 'up' ? Math.max(0, ui.focusElapsed) : Math.max(0, ui.focusTotal - ui.focusLeft);
       stopFocusTimer();
+      const elapsedSec = focusMode() === 'up' ? Math.max(0, ui.focusElapsed) : Math.max(0, ui.focusTotal - ui.focusLeft);
       if (elapsedSec >= 60) {
         const mins = Math.round(elapsedSec / 60);
-        state.focus.records.push({ id: uid(), date: todayStr(), minutes: mins, note: ui.focusNote.trim() });
+        addFocusRecord(mins);
         ui.focusNote = '';
         maybeAutoCheckinFocus();
         saveState();
@@ -2858,6 +2892,69 @@ async function handleAction(action, el) {
         '<label class="f"><span>这次专注在做什么</span><input id="focus-note-edit-input" value="' + esc(r.note || '') + '" maxlength="60" placeholder="比如：中微观作业"></label>' +
         '<div class="modal-actions"><button class="btn" data-action="modal-close">取消</button>' +
         '<button class="btn primary" data-action="focus-note-save" data-id="' + r.id + '">保存</button></div>');
+      break;
+    }
+    case 'past-done-open': {
+      const past = state.todos.filter(t => t.done && t.date && t.date < todayStr())
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const byDate = {};
+      past.forEach(t => { (byDate[t.date] = byDate[t.date] || []).push(t); });
+      openModal('<h3>' + icon('check-square') + '过去已完成</h3>' +
+        '<p class="muted small">今天之前完成的待办，共 ' + past.length + ' 项。</p>' +
+        '<div class="past-done-wrap"><nav class="timeline-nav">' +
+        Object.keys(byDate).sort().reverse().map(d =>
+          '<button class="timeline-nav-item" data-action="timeline-jump" data-date="' + d + '">' +
+          '<span class="timeline-nav-dot"></span>' + esc(fmtDateCN(d)) + '</button>').join('') +
+        '</nav><div class="past-done-list" id="past-done-list">' +
+        Object.keys(byDate).sort().reverse().map(d =>
+          '<div class="timeline-group" id="past-done-' + d + '">' +
+          '<h4 class="muted small timeline-date">' + esc(fmtDateCN(d)) + '</h4>' +
+          byDate[d].map(todoRowHtml).join('') + '</div>').join('') +
+        '</div></div><div class="modal-foot"><button class="btn primary" data-action="modal-close">关闭</button></div>', true);
+      break;
+    }
+    case 'timeline-jump': {
+      const target = document.getElementById('past-done-' + el.dataset.date);
+      const list = document.getElementById('past-done-list');
+      if (target && list) list.scrollTo({ top: target.offsetTop - list.offsetTop - 4, behavior: 'smooth' });
+      document.querySelectorAll('.timeline-nav-item').forEach(n =>
+        n.classList.toggle('active', n.dataset.date === el.dataset.date));
+      break;
+    }
+    case 'focus-donut-open': {
+      const today = todayStr();
+      const recs = state.focus.records.filter(r => r.date === today);
+      openModal('<h3>' + icon('timer') + '今日专注</h3>' +
+        '<div class="focus-detail-wrap"><div class="focus-detail-left">' + focusDonutHtml() + '</div>' +
+        '<div class="focus-detail-right">' +
+        (recs.length ? recs.map(r =>
+          '<div class="focus-detail-row">' +
+          '<span class="muted small focus-detail-time">' + esc(r.time || '') + '</span>' +
+          '<b class="tabular focus-detail-min">' + (+r.minutes || 0) + ' 分钟</b>' +
+          '<input type="text" class="focus-detail-note" id="fd-note-' + r.id + '" value="' + esc(r.note || '') + '" placeholder="这次专注在做什么">' +
+          '<button class="btn sm" data-action="focus-detail-save" data-id="' + r.id + '">保存</button>' +
+          '<button class="btn sm danger" data-action="focus-detail-del" data-id="' + r.id + '">删除</button></div>').join('')
+          : '<p class="muted small">今天还没有专注记录。</p>') +
+        '</div></div>' +
+        '<div class="modal-foot"><button class="btn primary" data-action="modal-close">关闭</button></div>', true);
+      break;
+    }
+    case 'focus-detail-save': {
+      const r = state.focus.records.find(x => x.id === el.dataset.id);
+      if (r) {
+        r.note = ((document.getElementById('fd-note-' + r.id) || {}).value || '').trim();
+        saveState(); render();
+        // reopen detail to refresh donut
+        const opener = document.querySelector('[data-action="focus-donut-open"]');
+        if (opener) opener.click();
+      }
+      break;
+    }
+    case 'focus-detail-del': {
+      state.focus.records = state.focus.records.filter(x => x.id !== el.dataset.id);
+      saveState(); render();
+      const opener = document.querySelector('[data-action="focus-donut-open"]');
+      if (opener) opener.click(); else closeModal();
       break;
     }
     case 'focus-note-save': {
