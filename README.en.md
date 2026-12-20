@@ -9,14 +9,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#quick-start)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
-[![Version](https://img.shields.io/badge/version-1.3.11-brightgreen.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.3.14-brightgreen.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#contributing)
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
 <img src="assets/dashboard.png" width="860" alt="FolioDesk dashboard" />
 
-🎬 **[Watch the demo video](https://github.com/Wfufu13se7en/FolioDesk/releases/download/v1.3.11/FolioDesk-demo.mp4)** (75s)
+🎬 **[Watch the demo video](https://github.com/Wfufu13se7en/FolioDesk/releases/download/v1.3.14/FolioDesk-demo.mp4)** (75s)
 
 </div>
 
