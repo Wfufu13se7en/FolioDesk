@@ -9,7 +9,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#快速开始)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
-[![Version](https://img.shields.io/badge/version-1.4.0-brightgreen.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.4.2-brightgreen.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#贡献)
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
@@ -47,6 +47,8 @@
 ### 下载使用（macOS，Apple Silicon）
 
 到 [Releases](../../releases) 下载最新版 `FolioDesk-*-mac-arm64.zip`，解压后把 `FolioDesk.app` 拖到桌面或「应用程序」。
+
+> 🔑 **内测中**：首次打开需输入邀请码激活（格式 `FD-XXXX-XXXX`），邀请码由作者一对一发放。
 
 > 应用未签名，首次打开若提示「已损坏」，在终端运行：
 >
