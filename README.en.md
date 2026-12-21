@@ -9,7 +9,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#quick-start)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
-[![Version](https://img.shields.io/badge/version-1.4.0-brightgreen.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.4.2-brightgreen.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#contributing)
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
@@ -47,6 +47,8 @@ It is also a real vibe-coding story: built by a third-year International Economi
 ### Download (macOS, Apple Silicon)
 
 Grab the latest `FolioDesk-*-mac-arm64.zip` from [Releases](../../releases), unzip, and drag `FolioDesk.app` to your Desktop or Applications folder.
+
+> 🔑 **Private beta**: first launch requires an invite code (`FD-XXXX-XXXX`), issued individually by the author.
 
 > The app is unsigned. If macOS says it is "damaged" on first launch, run:
 >
