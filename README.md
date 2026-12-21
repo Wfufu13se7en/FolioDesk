@@ -6,7 +6,7 @@
 
 **本地优先的 AI 个人学习工作台 —— 课表、待办、专注、日记与 AI 伴侣，一张书桌全装下。**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#快速开始)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
 [![Version](https://img.shields.io/badge/version-1.4.0-brightgreen.svg)](#)
@@ -119,7 +119,9 @@ FolioDesk
 
 ## 许可证
 
-[MIT](LICENSE) © Wfufu13se7en
+[AGPL-3.0](LICENSE) © Wfufu13se7en
+> **名称与标识声明**：FolioDesk 名称与燕子 logo 不在 AGPL 开源授权范围内，版权归 Wfufu13se7en 所有。Fork 或衍生项目必须改名并更换 logo，不得冒充原项目。使用、修改或分发本项目时，必须保留全部版权与许可声明。
+
 
 <div align="center">
 
