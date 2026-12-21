@@ -6,7 +6,7 @@
 
 **ローカルファーストの AI 学習ワークスペース —— 時間割・タスク・集中タイマー・日記・AI コンパニオンを、一つの机に。**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#クイックスタート)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
 [![Version](https://img.shields.io/badge/version-1.4.0-brightgreen.svg)](#)
@@ -119,7 +119,9 @@ Issue と Pull Request を歓迎します。個人データや API キーを含�
 
 ## ライセンス
 
-[MIT](LICENSE) © Wfufu13se7en
+[AGPL-3.0](LICENSE) © Wfufu13se7en
+> **名称とロゴに関する声明**：FolioDesk の名称とツバメのロゴは AGPL の許諾範囲に含まれず、著作権は Wfufu13se7en に帰属します。フォークや派生プロジェクトは名称とロゴを変更し、原プロジェクトを装ってはなりません。本プロジェクトの使用・改変・配布にあたっては、すべての著作権表示とライセンス表示を保持してください。
+
 
 <div align="center">
 
