@@ -9,7 +9,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#クイックスタート)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
-[![Version](https://img.shields.io/badge/version-1.4.0-brightgreen.svg)](#)
+[![Version](https://img.shields.io/badge/version-1.4.2-brightgreen.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#コントリビュート)
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
@@ -47,6 +47,8 @@
 ### ダウンロード（macOS、Apple Silicon）
 
 [Releases](../../releases) から最新の `FolioDesk-*-mac-arm64.zip` をダウンロードし、解凍して `FolioDesk.app` をデスクトップまたは「アプリケーション」にドラッグしてください。
+
+> 🔑 **クローズドベータ中**：初回起動時に招待コード（`FD-XXXX-XXXX`）の入力が必要です。招待コードは作者から個別に配布されます。
 
 > アプリは未署名です。初回起動で「壊れています」と表示されたら、ターミナルで次を実行してください。
 >
