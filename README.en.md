@@ -6,7 +6,7 @@
 
 **A local-first AI study workspace for macOS — timetable, todos, focus timer, journal and an AI companion, all on one desk.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey.svg)](#quick-start)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
 [![Version](https://img.shields.io/badge/version-1.4.0-brightgreen.svg)](#)
@@ -119,7 +119,9 @@ Issues and pull requests are welcome. Please make sure your change contains no p
 
 ## License
 
-[MIT](LICENSE) © Wfufu13se7en
+[AGPL-3.0](LICENSE) © Wfufu13se7en
+> **Name and logo notice**: The FolioDesk name and the swallow logo are not covered by the AGPL license and remain © Wfufu13se7en. Forks and derivative works must use a different name and logo and must not impersonate the original project. All copyright and license notices must be retained when using, modifying, or distributing this project.
+
 
 <div align="center">
 
