@@ -20,10 +20,10 @@
   "main": "main.js",
   "name": "foliodesk",
   "scripts": {
-    "pack:mac": "electron-packager . FolioDesk --platform=darwin --arch=arm64 --out=dist --overwrite --prune=true --ignore='^/node_modules($|/)' --ignore='^/dist($|/)' --app-bundle-id=com.foliodesk.app --app-version=1.4.0 --icon=build/icon.icns",
+    "pack:mac": "electron-packager . FolioDesk --platform=darwin --arch=arm64 --out=dist --overwrite --prune=true --ignore='^/node_modules($|/)' --ignore='^/dist($|/)' --app-bundle-id=com.foliodesk.app --app-version=1.4.2 --icon=build/icon.icns",
     "start": "electron ."
   },
-  "version": "1.4.0",
+  "version": "1.4.2",
   "author": "Wfufu13se7en",
   "repository": {
     "type": "git",
