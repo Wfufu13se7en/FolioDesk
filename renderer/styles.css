@@ -693,3 +693,25 @@ html[data-theme="dark"] .todo-note .prio.mid{background:#8FB4D9}
 .focus-detail-note{flex:1}
 .focus-detail-row input{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:14px}
 .focus-detail-min{width:auto;flex:none;white-space:nowrap}
+.mood-month-wrap{display:flex;gap:14px;align-items:flex-start;margin:6px 0 14px}
+.mood-month{display:grid;grid-template-columns:repeat(7,38px);gap:6px 4px}
+.mood-month-head{text-align:center}
+.mood-month .mood-day{display:flex;flex-direction:column;align-items:center;gap:2px}
+.mood-month .mood-day.today .mood-dot{box-shadow:0 0 0 2px #4f8cff}
+
+/* ---------- 内测激活页 ---------- */
+.activate-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:var(--chrome)}
+.activate-card{width:min(380px,100%);background:var(--card);border:1px solid var(--border);
+  border-radius:16px;box-shadow:var(--shadow);backdrop-filter:blur(14px);
+  padding:36px 32px 28px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.activate-logo{width:72px;height:72px;border-radius:18px;object-fit:cover;background:#EEF2F5}
+.activate-card h1{font-size:24px;font-weight:700;letter-spacing:.2px;line-height:1.2;margin-top:6px}
+.activate-sub{color:var(--muted);font-size:13px}
+.activate-tip{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 0 6px}
+.activate-input{text-align:center;font-size:16px;letter-spacing:2px;text-transform:uppercase;
+  font-variant-numeric:tabular-nums;min-height:46px}
+.activate-btn{width:100%;min-height:44px;font-size:15px;margin-top:6px}
+.activate-ver{color:var(--faint);font-size:12px;margin-top:10px}
+#invite-err{width:100%}
+#invite-err:empty{display:none}
