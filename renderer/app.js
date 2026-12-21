@@ -66,7 +66,7 @@ const DEFAULT_SOURCES = [
   { name: 'BBC 中文', url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml', enabled: false }
 ];
 
-const RENDERER_VERSION = '1.4.0';
+const RENDERER_VERSION = '1.4.2';
 const FOCUS_METHODS = [
   { id: 'pomodoro', name: '番茄钟', work: 25, rest: 5, scene: '适合写作业、背单词等短任务，25 分钟专注 + 5 分钟休息。' },
   { id: 'rule5217', name: '52/17 法则', work: 52, rest: 17, scene: '适合做 PPT、写报告等中等任务，52 分钟专注 + 17 分钟休息。' },
@@ -92,7 +92,7 @@ function defaultState() {
       records: {},
       goals: { dailyItems: 3, weeklyDays: 5, streakDays: 7, focusMinutes: 50, weeklyFocusHours: 8 }
     },
-    settings: { theme: 'light', privacy: false, privacyPasswordHash: '', privacySalt: '', resetPasswordHash: '', resetSalt: '', hiddenModules: [], deletedModules: [], navOrder: [], updateUrl: '' }
+    settings: { theme: 'light', privacy: false, privacyPasswordHash: '', privacySalt: '', resetPasswordHash: '', resetSalt: '', hiddenModules: [], deletedModules: [], navOrder: [], updateUrl: '', activated: false, activatedAt: '', inviteHash: '' }
   };
 }
 function normalizeState(s) {
@@ -118,6 +118,7 @@ function normalizeState(s) {
   if (!Array.isArray(out.briefing.keywords)) out.briefing.keywords = [];
   out.briefing.keywordOnly = !!out.briefing.keywordOnly;
   ['hiddenModules', 'deletedModules', 'navOrder'].forEach(k => { if (!Array.isArray(out.settings[k])) out.settings[k] = []; });
+  out.settings.activated = !!out.settings.activated;
   out.courses.forEach(migrateCourseNote);
   out.schedules.forEach(x => { x.done = !!x.done; if (!x.done) delete x.completedAt; });
   // 考试是提醒类，不进待办：清掉旧版考试导入自动生成的「考试：X」待办（考试本身保留在日历提醒里）。
@@ -513,10 +514,99 @@ function restoreScrollState(saved) {
     if (el) el.focus({ preventScroll: true });
   }
 }
+
+/* ================= 内测邀请码激活 =================
+   app 内只存邀请码的 SHA-256 哈希，不存明文；激活状态存本机 settings，
+   不随导出/导入流转，清空数据也保留（避免锁死）。 */
+const INVITE_CODE_HASHES = [
+  '2e295a1558efef61d190da56bf8661100dffcedde4bed30b7a59eaa6db9e5279',
+  '1e283180dd969f1eb04725331c515e487cebb59036047e16bc71464c1ec083e1',
+  '40646fbf85a5a1d53924390ee7fd48f0c2994df14f11c54c10b1861ec05a37ea',
+  '113030a88034b8d818c631d1a9193b6759ad7668e90185751e8e93c62c749227',
+  'ead1c9395cf6ba8574e64e72f2eddabcc8ccd947beeecf3e2a5da8bd465d870e',
+  '72ed34621e9e4d176bad195baebad7a7f6277460967e8343ef71a0a2278b3814',
+  '54309c0bc021e52b46f41c2f48fa2a6115cde456f452c7d20970253db21b0c00',
+  '34e4eb52de9e1729923445ac51da03e4a786f0fd6a16a7768745796330d4c2d8',
+  '69e0ebce2c7e785643660cda491197f8af501c744af20961de8a8937cbc8c853',
+  'b2e923a316d777d7234b19375a6b55b6824455afb3e0df2478bedb34441704de',
+  'dc0cd1599c3439eaeb02359d7201da26132e0d51be5c0d5cb30cf8344ffbac18',
+  'af468b6998fd9179cf2f4bb628a0ca502bb4f07c1d9d26d55d940b171c195c0b',
+  '6984e38d5a3e8fdcb02924a063dd1f515c1b15b7e4801a899493835719442de2',
+  'f2fe15ae9c423fd6434e7b75e60da075ef081728b1a7ec2f3ae0ed376c8b56a7',
+  'b2ab5e7f9153839b8c159a82010bb7fee998e92e615e4018c63483e0ecac1b58',
+  'e1784c3eaefedfcd835a7d71bcc91e2d89f1a543284bd9b7bb1739d7f866c2bb',
+  '3f662e9367e61176061bc889c3f66a309c1049421add607b356c1c1f24c7ee2d',
+  '9c9c30fdd04827d730c55a4b7e5bac2ee138bf0b99f421f028f2c30f0579bd32',
+  'c0658c2dadfd6ae296907792178331d94d19dcb10b33c4449d49df3701566f08',
+  '6e57044875db00260e38806cac1aed7f2e8cc4fa0017d4a58ab746bf9c46978c',
+  '943c6132f555b0f42f332d1ca85d306d4c90ec7f66024887fa8e2e30c5306bc5',
+  'b75dde84a6938871f34829d7c2b9e5fce6bb5a4f42076cb25c6e8aa4914e1a80',
+  'ed047f7a68de387fd747d32607b0b3e38dffb351c68601619a4ec0ce72bddeb4',
+  '4d6aca4f2cc52e09d9f92a9a3cf5863e2b5cfe9368cff549bb865aa663041986',
+  '5ec23a27959a3a573c67050cdc65568bb897fade8663f4d32b82c8beefeffe5e',
+  '749228987df36658f7a9e4754ec94f68f82b569c26774c7c561e3457c8e3ee39',
+  '034712d97e7ba040a26febf5d5c3688fe3ce05e0cb09f20a8fa125bea35a24b5',
+  'fdf36f5182c086b1113f0d1e7eaed91d762a14791be6032a7a9bfda6c50f2a7a',
+  '9a32b1acd40da6520b56ad3d751ea949a51f1fab12661e8cb535d763bf1edf3e',
+  '7d12d41445e0cc24ebaf00f588afebafa8352e01e714a3a269ddce8a2529945f',
+  'ddfe4ee68b5ab3a34848f8662b9cd174b5d592069c7a01fb6c064a89cb4aa734',
+  '2d90721f9fe21246eea700166cabfb61a29bdbc785b874aac6643e5a4e77380a',
+  'a3b6494984409e00f6d140a43ef4d61f4d94c6b0443cc24104d3d7891ced1097',
+  '5c69fcbec21cb5a45f4ef9889635a3850166550b782bcb392ba60d6952f5146c',
+  'e55f15b964a8d720d2011f4f346a195f39a7ad7b7ac2735a8c1d3d604a64a7f6',
+  '916973ffe71b666670beea82c8d771e64a1a5b88764041a54063da05f1c2f7e7',
+  'c60ed3530bdbde88bf75a1bddd0897e567fe301c1c2f42f4e27d4c2e5db4d542',
+  '219f049416eb6a9c89b756ccb99ca80b77934d9409e670fed26c02dd4423c197',
+  '702aa1930af50ded8bfb66415bb98843166d2b0ac5e837098b402b918084341f',
+  '2d85a9a7b8f870bd4856f6e81c208729f8896063d31b433bd0c84aef5e38d0d3',
+  '2bd4f821a554de0caff0c818627f3b7263bd704ebcf65fdb534b24df1b69366a',
+  'adff213586a5e8cb4fc788ff6578b232447413f7292c5499c3ea80b5e7967ca7',
+  'c7f6a9c024dad232cef4a283187e3375ae0ad69b69d247843304af4031d75c05',
+  '20ecd94abde84b4b36410fb7ed6e3bbbd8f699ae288c1fcfc7ef67387e136646',
+  '6e78edeb503dc35b3f872d01ea23acd2197ee8ff5c18de5ad634b4690a407716',
+  '5003d2c59e5c27a8a5782ba8081d1341f55f9ff8d429a1f08efe7a370ab7d8c1',
+  '9adab2436ec4059797ea0bd3d257e4b61719efd54d00f3a1413aaea2c2290eef',
+  'e8b701e2e57e79bc73623763721add089a8e2ce2a304a22f9217b60d1ea668cf',
+  '5e908e94ccaf295b7cd76b9cee44c93f821cf11e7d505664dc8c1e6d6e6ae2ca',
+  'd5662ac1f3abcf7fc1d59fa46e87f3f9e7c5ac1c8c6f89884589a61eaddc7a8f'
+];
+function isActivated() { return !!(state.settings && state.settings.activated); }
+function activationHtml() {
+  return '<div class="activate-wrap"><div class="activate-card">' +
+    '<img class="activate-logo" src="logo.png" alt="FolioDesk">' +
+    '<h1>FolioDesk</h1><p class="activate-sub">拾光书桌 · 内测版</p>' +
+    '<p class="activate-tip">输入邀请码激活后即可使用。还没有邀请码？向邀请你的人索取一个。</p>' +
+    '<input type="text" id="invite-code" class="activate-input" placeholder="FD-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+    '<div id="invite-err"></div>' +
+    '<button class="btn primary activate-btn" data-action="activate-submit">激活并进入</button>' +
+    '<p class="activate-ver tabular">v' + esc(displayVersion()) + '</p>' +
+    '</div></div>';
+}
+async function tryActivate() {
+  const input = document.getElementById('invite-code');
+  const err = document.getElementById('invite-err');
+  const raw = String((input && input.value) || '').trim().toUpperCase().replace(/\s+/g, '');
+  const fail = msg => { if (err) err.innerHTML = '<div class="notice red">' + icon('alert') + '<span>' + msg + '</span></div>'; };
+  if (!raw) { fail('请先输入邀请码。'); return; }
+  const code = raw.startsWith('FD-') ? raw : 'FD-' + raw;
+  const hash = await sha256(code);
+  if (!INVITE_CODE_HASHES.includes(hash)) { fail('邀请码不对，请检查后重新输入（格式 FD-XXXX-XXXX）。'); return; }
+  state.settings.activated = true;
+  state.settings.activatedAt = new Date().toISOString();
+  state.settings.inviteHash = hash;
+  saveState(); render({ top: true });
+  toast('激活成功，欢迎使用 FolioDesk');
+}
 function render(opts) {
   const savedScroll = opts && opts.top ? null : captureScrollState();
   document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light';
   const app = document.getElementById('app');
+  if (!isActivated()) {
+    app.innerHTML = activationHtml();
+    const inp = document.getElementById('invite-code');
+    if (inp) inp.focus({ preventScroll: true });
+    return;
+  }
   if (ui.admin) { app.innerHTML = adminShellHtml(); restoreScrollState(savedScroll); return; }
   const nav = visibleNav();
   // 「focus」是待办与专注下的整页子视图，不在左侧导航里，不能被踢回工作台；
@@ -765,7 +855,7 @@ function cloneForImportSnapshot() {
   const copy = JSON.parse(JSON.stringify(state));
   delete copy.lastImportSnapshot;
   if (copy.ai) copy.ai.apiKey = '';
-  if (copy.settings) { copy.settings.privacyPasswordHash = ''; copy.settings.privacySalt = ''; copy.settings.resetPasswordHash = ''; copy.settings.resetSalt = ''; }
+  if (copy.settings) { copy.settings.privacyPasswordHash = ''; copy.settings.privacySalt = ''; copy.settings.resetPasswordHash = ''; copy.settings.resetSalt = ''; copy.settings.activated = false; copy.settings.activatedAt = ''; copy.settings.inviteHash = ''; }
   return copy;
 }
 function takeImportSnapshot(type, label) {
@@ -1534,15 +1624,25 @@ function refreshCheckinPanel() {
 }
 function moodWeekHtml(privacy) {
   const today = todayStr();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  return '<div class="mood-week"><span class="muted small">心情周</span>' + days.map(ds => {
-    const entry = state.diary.filter(d => d.date === ds && d.mood).slice(-1)[0];
+  const y = +today.slice(0, 4), m = +today.slice(5, 7);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const firstDs = y + '-' + pad2(m) + '-01';
+  const offset = (weekdayOf(firstDs) + 6) % 7; // 周一为首列
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push('<span class="mood-day empty"></span>');
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = y + '-' + pad2(m) + '-' + pad2(d);
+    const entry = state.diary.filter(x => x.date === ds && x.mood).slice(-1)[0];
     const mood = entry ? moodOf(entry.mood) : null;
-    return '<span class="mood-day" title="' + ds + (privacy ? '' : entry ? ' ' + esc(entry.mood) : ' 未记录') + '">' +
+    cells.push('<span class="mood-day' + (ds === today ? ' today' : '') + '" title="' + ds + (privacy ? '' : entry ? ' ' + esc(entry.mood) : ' 未记录') + '">' +
       '<span class="mood-dot" style="background:' + (mood && !privacy ? esc(mood.color) + '33' : 'var(--surface2)') + '">' +
       (privacy ? (entry ? '•' : '·') : mood ? esc(mood.emoji) : '·') + '</span>' +
-      '<span class="tiny muted">' + WEEKDAY_CN[weekdayOf(ds)].slice(1) + '</span></span>';
-  }).join('') + '</div>';
+      '<span class="tiny muted">' + d + '</span></span>');
+  }
+  return '<div class="mood-month-wrap"><span class="muted small">心情月 · ' + m + '月</span>' +
+    '<div class="mood-month">' +
+    ['一', '二', '三', '四', '五', '六', '日'].map(w => '<span class="tiny muted mood-month-head">' + w + '</span>').join('') +
+    cells.join('') + '</div></div>';
 }
 
 /* ================= academics ================= */
@@ -2309,7 +2409,13 @@ function startDataReset() {
       const keepPrivacySalt = state.settings.privacySalt;
       const keepResetHash = state.settings.resetPasswordHash;
       const keepResetSalt = state.settings.resetSalt;
+      const keepActivated = state.settings.activated;
+      const keepActivatedAt = state.settings.activatedAt;
+      const keepInviteHash = state.settings.inviteHash;
       state = defaultState();
+      state.settings.activated = keepActivated;
+      state.settings.activatedAt = keepActivatedAt;
+      state.settings.inviteHash = keepInviteHash;
       state.settings.privacyPasswordHash = keepPrivacyHash;
       state.settings.privacySalt = keepPrivacySalt;
       state.settings.resetPasswordHash = keepResetHash;
@@ -2323,7 +2429,7 @@ function startDataReset() {
 function exportStateJson() {
   const copy = JSON.parse(JSON.stringify(state));
   if (copy.ai) copy.ai.apiKey = '';
-  if (copy.settings) { copy.settings.privacyPasswordHash = ''; copy.settings.privacySalt = ''; copy.settings.resetPasswordHash = ''; copy.settings.resetSalt = ''; }
+  if (copy.settings) { copy.settings.privacyPasswordHash = ''; copy.settings.privacySalt = ''; copy.settings.resetPasswordHash = ''; copy.settings.resetSalt = ''; copy.settings.activated = false; copy.settings.activatedAt = ''; copy.settings.inviteHash = ''; }
   delete copy.lastImportSnapshot;
   return JSON.stringify(copy, null, 2);
 }
@@ -2347,7 +2453,13 @@ function applyImportedState(parsed) {
   const keepSalt = state.settings.privacySalt;
   const keepResetHash = state.settings.resetPasswordHash;
   const keepResetSalt = state.settings.resetSalt;
+  const keepActivated = state.settings.activated;
+  const keepActivatedAt = state.settings.activatedAt;
+  const keepInviteHash = state.settings.inviteHash;
   state = normalizeState(parsed);
+  state.settings.activated = keepActivated;
+  state.settings.activatedAt = keepActivatedAt;
+  state.settings.inviteHash = keepInviteHash;
   state.ai.apiKey = keepKey;
   state.settings.privacyPasswordHash = keepHash;
   state.settings.privacySalt = keepSalt;
@@ -2731,6 +2843,7 @@ async function handleAction(action, el) {
     case 'theme-toggle':
       state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
       saveState(); render(); break;
+    case 'activate-submit': await tryActivate(); break;
     case 'privacy-toggle': await togglePrivacy(); break;
     case 'privacy-unlock-confirm': {
       const pw = fieldVal('unlock-pw');
@@ -3617,6 +3730,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'ai-add-input') {
     e.preventDefault();
     const btn = document.querySelector('[data-action="ai-add-parse"]');
+    if (btn) btn.click();
+  }
+  if (e.key === 'Enter' && e.target && e.target.id === 'invite-code') {
+    e.preventDefault();
+    const btn = document.querySelector('[data-action="activate-submit"]');
     if (btn) btn.click();
   }
   if (e.key === 'Enter' && e.target && e.target.id === 'unlock-pw') {
