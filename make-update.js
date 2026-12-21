@@ -1,3 +1,21 @@
+/*
+ * FolioDesk
+ * Copyright (C) 2026 Wfufu13se7en
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version (AGPL-3.0-or-later).
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
 'use strict';
 /* 生成 FolioDesk 小更新包：node make-update.js <版本号> <更新说明> [输出路径]
    只打包 renderer/ + manifest.json，产出 ~/workspace/your_files/FolioDesk-update-vX.Y.Z.zip */
