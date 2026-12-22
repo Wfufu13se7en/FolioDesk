@@ -48,7 +48,7 @@ It is also a real vibe-coding story: built by a third-year International Economi
 
 Grab the latest `FolioDesk-*-mac-arm64.zip` from [Releases](../../releases), unzip, and drag `FolioDesk.app` to your Desktop or Applications folder.
 
-> 🔑 **Private beta**: first launch requires an invite code (`FD-XXXX-XXXX`), issued individually by the author.
+> 🔑 **Private beta**: first launch requires an invite code (`FD-XXXX-XXXX`), issued individually by the author. To request one, find me on TikTok (@user8106126691833) and comment "beta" on the FolioDesk video.
 
 > The app is unsigned. If macOS says it is "damaged" on first launch, run:
 >
