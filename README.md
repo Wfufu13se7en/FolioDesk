@@ -48,7 +48,7 @@
 
 到 [Releases](../../releases) 下载最新版 `FolioDesk-*-mac-arm64.zip`，解压后把 `FolioDesk.app` 拖到桌面或「应用程序」。
 
-> 🔑 **内测中**：首次打开需输入邀请码激活（格式 `FD-XXXX-XXXX`），邀请码由作者一对一发放。
+> 🔑 **内测中**：首次打开需输入邀请码激活（格式 `FD-XXXX-XXXX`），邀请码由作者一对一发放。想申请的话，去 TikTok（@user8106126691833）在 FolioDesk 视频下评论「beta」。
 
 > 应用未签名，首次打开若提示「已损坏」，在终端运行：
 >
