@@ -62,6 +62,8 @@ Grab the latest `FolioDesk-*-mac-arm64.zip` from [Releases](../../releases), unz
 
 Grab `FolioDesk-*-win-x64.zip` from [Releases](../../releases), unzip it, and run `FolioDesk.exe` inside the folder.
 
+> 🔑 **Private beta**: first launch requires an invite code (`FD-XXXX-XXXX`), issued individually by the author. To request one, find me on TikTok (@user8106126691833) and comment "beta" on the FolioDesk video.
+
 > The app is unsigned. If SmartScreen appears on first launch, click "More info" → "Run anyway". Data lives in `%APPDATA%/FolioDesk/`, so replacing the app keeps your data.
 
 ### Run from source
