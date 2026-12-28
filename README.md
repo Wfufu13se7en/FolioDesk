@@ -62,6 +62,8 @@
 
 到 [Releases](../../releases) 下载 `FolioDesk-*-win-x64.zip`，解压后运行文件夹里的 `FolioDesk.exe`。
 
+> 🔑 **内测中**：首次打开需输入邀请码激活（格式 `FD-XXXX-XXXX`），邀请码由作者一对一发放。想申请的话，去 TikTok（@user8106126691833）在 FolioDesk 视频下评论「beta」。
+
 > 应用未签名，首次打开若出现 SmartScreen 提示，点「更多信息」→「仍要运行」即可。数据保存在 `%APPDATA%/FolioDesk/`，替换新版不丢数据。
 
 ### 从源码运行
